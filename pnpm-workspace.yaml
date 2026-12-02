@@ -1,0 +1,5 @@
+# The tools wrangler brings that may run their install scripts.
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true

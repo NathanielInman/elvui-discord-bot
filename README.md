@@ -25,52 +25,69 @@ Checks for new ElvUI versions every 6 hours and posts changelogs to your Discord
 ### 2. Configure Cloudflare
 
 ```bash
-# Login to Cloudflare
-wrangler login
+pnpm install
+npx wrangler login
 
-# Create the KV namespace for storing version state
-wrangler kv:namespace create ELVUI_STATE
+# Creates the store for what has been posted, and prints its id
+npx wrangler kv namespace create ELVUI_STATE
 ```
 
-Update `wrangler.toml` with your KV namespace ID and route configuration.
+In `wrangler.toml`, put your own:
 
-### 3. Set the Discord Webhook Secret
+- KV `id`, from the command above.
+- `routes`: your domain in both patterns and in `zone_name`. The domain needs a proxied DNS record (an `A` record to `192.0.2.1` will do, nothing else has to be there).
+- `DOWNLOAD_URL`: `https://<your domain>/elvui`. Posts link to it.
+
+### 3. Set the Discord webhook secret
 
 ```bash
-wrangler secret put DISCORD_WEBHOOK_URL
+npx wrangler secret put DISCORD_WEBHOOK_URL
 # Paste your Discord webhook URL when prompted
 ```
 
 ### 4. Deploy
 
 ```bash
-pnpm install
 pnpm run deploy
 ```
+
+The first check runs within six hours and announces the current release. Until then `/status` says `Waiting`.
 
 ## Endpoints
 
 | Route | Description |
 |-------|-------------|
-| `/elvui` | The latest ElvUI zip. Tukui ties its links to the address that asked, so the zip passes through the Worker, which caches it for six hours |
-| `/status` | `Online`, with the last check's result; 503 `Failing` when no check has worked for 13 hours |
+| `/elvui` | The latest ElvUI zip. Tukui ties its links to the address that asked, so the zip passes through the Worker, which checks it whole and keeps it for three days |
+| `/status` | `Online` with the last check's result; 503 `Failing` when no check has worked for 13 hours or storage can't be read; 503 `Waiting` before the first check |
 
-Everything else is a 404. There is no public way to trigger a check: it runs every six hours, and
-`pnpm run test-cron` runs it locally.
+The Worker answers nothing else, and no address triggers a check. On theoestudio.com a Cloudflare
+redirect rule sends every other path to nathanielinman.com. If you add such a rule, leave `/elvui`
+and `/status` out of it: redirect rules apply to the Worker's cache keys too.
+
+`scripts/check-status.sh [url]` is for a scheduler: it prints `/status` and exits 1 with an `error:` line when something is wrong.
+
+## What it announces
+
+- A version is news when it hasn't been posted and isn't older, in Tukui's changelog, than one that has. Numbers are never compared: ElvUI has gone from 11.372 to 11.38.
+- Every release since the last post is in the message, newest first. One too long for Discord is cut at a whole line, with how many are left out.
+- A version the changelog doesn't list yet waits one check, then is posted with a link instead of changes.
+- Changelog text can't ping anyone, hide a link or run on into the rest of the message.
 
 ## When something fails
 
-- Tukui down or answering nonsense: the check fails, shows in Cloudflare's metrics and on `/status`, and runs again in six hours. `/elvui` keeps serving the cached zip.
-- The changelog missing or in a new format: the release is still posted, with a link instead of the changes. Long changelogs are cut at a whole line, with how many are left out.
-- Discord busy: the post is tried three times. The version is only stored after Discord accepts it.
-- An older version than the one posted is ignored, and changelog text can't ping anyone.
+- **Tukui:** the check fails, shows in Cloudflare's metrics and on `/status`, and runs again in six hours. `/elvui` serves the zip it kept.
+- **Discord refuses a post** (or stays too busy for two minutes): it is tried again at every check.
+- **Discord's answer is unclear** (no answer, or a 5xx): the post may have gone out. It is tried once more at the next check and then counted as sent, so the worst case is the same release twice.
+- **Storage:** nothing is posted unless a mark saying so was saved first. If the outcome can't be saved, the post counts as sent.
+- **The webhook or the zip breaks between releases:** every check looks at both, without posting.
 
 ## Development
 
 ```bash
-# Run locally
+# Put a test webhook in .dev.vars first: DISCORD_WEBHOOK_URL=https://...
 pnpm run dev
 
-# Test cron trigger locally
+# Run a check locally. With an empty local store this posts the current release to that webhook.
 pnpm run test-cron
+curl 'http://localhost:8787/__scheduled?cron=0+*/6+*+*+*'
 ```

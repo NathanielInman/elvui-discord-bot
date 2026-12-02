@@ -11,6 +11,9 @@ routes = [
 workers_dev = false
 preview_urls = false
 
+[observability]
+enabled = true
+
 [triggers]
 crons = ["0 */6 * * *"]
 
@@ -19,4 +22,5 @@ binding = "ELVUI_STATE"
 id = "4edb7e12494f4215bd339ff1aa97d946"
 
 [vars]
+# The address the routes above serve /elvui on: posts link to it, and cache keys are built from it.
 DOWNLOAD_URL = "https://theoestudio.com/elvui"
