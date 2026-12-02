@@ -101,7 +101,9 @@ async function postToDiscord(env, content) {
 
 /* ---------- /elvui ---------- */
 
-const cacheKey = (request, name) => new Request(new URL(`/elvui/cache/${name}`, request.url).href);
+// Cloudflare's redirect rules apply to cache keys too: on any path but /elvui and /status, which the
+// domain's redirect leaves alone, a put works and the match never finds it.
+const cacheKey = (request, name) => new Request(new URL(`/elvui?cache=${name}`, request.url).href);
 
 const zipHeaders = (version) => ({
   'Content-Type': 'application/zip',
