@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test-cron": "wrangler dev --test-scheduled"
+    "test-cron": "wrangler dev --test-scheduled",
+    "test": "node --test src/*.test.mjs"
   },
   "keywords": [],
   "author": "",

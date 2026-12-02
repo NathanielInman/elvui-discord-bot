@@ -57,8 +57,8 @@ The first check runs within six hours and announces the current release. Until t
 
 | Route | Description |
 |-------|-------------|
-| `/elvui` | The latest ElvUI zip. Tukui ties its links to the address that asked, so the zip passes through the Worker, which checks it whole and keeps it for three days |
-| `/status` | `Online` with the last check's result; 503 `Failing` when no check has worked for 13 hours or storage can't be read; 503 `Waiting` before the first check |
+| `/elvui` | The latest ElvUI zip. Tukui ties its links to the address that asked, so the zip passes through the Worker, which checks it whole and keeps it in Cloudflare's edge cache per data center for up to three days |
+| `/status` | `Online` with the last check's result; 503 `Failing` after two failed checks in a row, 13 hours without a working check, or unreadable storage; 503 `Waiting` before the first check |
 
 The Worker answers nothing else, and no address triggers a check. On theoestudio.com a Cloudflare
 redirect rule sends every other path to nathanielinman.com. If you add such a rule, leave `/elvui`
@@ -77,7 +77,7 @@ and `/status` out of it: redirect rules apply to the Worker's cache keys too.
 
 - **Tukui:** the check fails, shows in Cloudflare's metrics and on `/status`, and runs again in six hours. `/elvui` serves the zip it kept.
 - **Discord refuses a post** (or stays too busy for two minutes): it is tried again at every check.
-- **Discord's answer is unclear** (no answer, or a 5xx): the post may have gone out. It is tried once more at the next check and then counted as sent, so the worst case is the same release twice.
+- **Discord's answer is unclear** (no answer, or a 5xx): the post may have gone out. It only posts when that check's webhook test passes, tries once more at the next check if the POST answer is unclear, and then counts it as sent (recording the problem on `/status`) so it won't repeat every six hours.
 - **Storage:** nothing is posted unless a mark saying so was saved first. If the outcome can't be saved, the post counts as sent.
 - **The webhook or the zip breaks between releases:** every check looks at both, without posting.
 

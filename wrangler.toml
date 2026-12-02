@@ -3,7 +3,7 @@ main = "src/worker.js"
 compatibility_date = "2024-01-01"
 
 # Only these paths. The rest of theoestudio.com is redirected by a Cloudflare redirect rule before
-# any code runs (twinspear-internal guard/rules.ts), so scanners and crawlers cost nothing.
+# any code runs, so scanners and crawlers cost nothing.
 routes = [
   { pattern = "theoestudio.com/elvui*", zone_name = "theoestudio.com" },
   { pattern = "theoestudio.com/status*", zone_name = "theoestudio.com" }
