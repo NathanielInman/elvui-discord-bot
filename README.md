@@ -52,10 +52,18 @@ pnpm run deploy
 
 | Route | Description |
 |-------|-------------|
-| `/` | Redirects to nathanielinman.com |
-| `/status` | Health check endpoint |
-| `/elvui` | Proxies the latest ElvUI download |
-| `/check` | Manually trigger an update check |
+| `/elvui` | The latest ElvUI zip. Tukui ties its links to the address that asked, so the zip passes through the Worker, which caches it for six hours |
+| `/status` | `Online`, with the last check's result; 503 `Failing` when no check has worked for 13 hours |
+
+Everything else is a 404. There is no public way to trigger a check: it runs every six hours, and
+`pnpm run test-cron` runs it locally.
+
+## When something fails
+
+- Tukui down or answering nonsense: the check fails, shows in Cloudflare's metrics and on `/status`, and runs again in six hours. `/elvui` keeps serving the cached zip.
+- The changelog missing or in a new format: the release is still posted, with a link instead of the changes. Long changelogs are cut at a whole line, with how many are left out.
+- Discord busy: the post is tried three times. The version is only stored after Discord accepts it.
+- An older version than the one posted is ignored, and changelog text can't ping anyone.
 
 ## Development
 
