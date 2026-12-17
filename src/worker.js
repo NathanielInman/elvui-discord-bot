@@ -44,11 +44,29 @@ export default {
     return new Response('Not Found', { status: 404 });
   },
 
-  // Awaited, so a failed check is a failed run in Cloudflare's metrics.
+  // Awaited, so a failed check is a failed run in Cloudflare's metrics. The watchdog
+  // (the author's own `watchdog` Worker) hears after every run, whatever its outcome, so a
+  // cron that stops firing reaches Discord #alerts.
   async scheduled(event, env) {
-    await checkForUpdate(env);
+    try {
+      await checkForUpdate(env);
+    } finally {
+      await beat(env.WATCHDOG);
+    }
   }
 };
+
+/** One beat to the watchdog through its service binding: never retried and never thrown, so it cannot break the check. */
+async function beat(watchdog) {
+  if (!watchdog) return;
+  try {
+    const response = await watchdog.fetch('https://watchdog/beat/elvui-discord-bot', { method: 'POST', signal: AbortSignal.timeout(10 * SECOND) });
+    await response.body?.cancel();
+    if (response.status !== 204) console.error(JSON.stringify({ msg: 'watchdog beat', status: response.status }));
+  } catch (err) {
+    console.error(JSON.stringify({ msg: 'watchdog beat', error: message(err) }));
+  }
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const message = (err) => String(err?.message ?? err).replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 200);

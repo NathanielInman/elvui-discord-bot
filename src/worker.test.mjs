@@ -604,3 +604,19 @@ test('#12, Smaller B, and Smaller D: concurrent check skip, health read failure 
   assert.equal(concurrentErr, null);
   assert.equal(posts, 0);
 });
+
+test('every cron run beats to the watchdog once, and a failed beat never hides the run\'s own outcome', async () => {
+  const calls = [];
+  const watchdog = { async fetch(url, init) { calls.push([url, init.method]); return new Response(null, { status: 204 }); } };
+  const logged = console.error;
+  console.error = () => {};
+  try {
+    // A check that fails (no KV here) still beats, then fails as before.
+    await assert.rejects(worker.scheduled({}, { WATCHDOG: watchdog }), (err) => !/watchdog/.test(String(err)));
+    assert.deepEqual(calls, [['https://watchdog/beat/elvui-discord-bot', 'POST']]);
+    const broken = { async fetch() { throw new Error('watchdog unreachable'); } };
+    await assert.rejects(worker.scheduled({}, { WATCHDOG: broken }), (err) => !/watchdog/.test(String(err)));
+  } finally {
+    console.error = logged;
+  }
+});

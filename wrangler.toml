@@ -17,6 +17,12 @@ enabled = true
 [triggers]
 crons = ["0 */6 * * *"]
 
+# The author's own watchdog Worker hears from every cron run and tells #alerts if it stops firing.
+[[services]]
+binding = "WATCHDOG"
+service = "watchdog"
+entrypoint = "Beats"
+
 [[kv_namespaces]]
 binding = "ELVUI_STATE"
 id = "4edb7e12494f4215bd339ff1aa97d946"

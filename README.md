@@ -37,6 +37,9 @@ In `wrangler.toml`, put your own:
 - KV `id`, from the command above.
 - `routes`: your domain in both patterns and in `zone_name`. The domain needs a proxied DNS record (an `A` record to `192.0.2.1` will do, nothing else has to be there).
 - `DOWNLOAD_URL`: `https://<your domain>/elvui`. Posts link to it.
+- `[[services]]` `WATCHDOG`: a Worker that is told after every check, so a check that stops running is noticed (here
+  the author's own `watchdog` Worker, which posts to Discord when a check goes quiet). Delete the table if you have none: without
+  the binding the bot skips the beat. A failed beat is logged and never retried or thrown, so it cannot fail a check.
 
 ### 3. Set the Discord webhook secret
 
